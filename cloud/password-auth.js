@@ -14,7 +14,7 @@ function returnPath(value, origin) {
   if (!value || value.length > 2048) return "/";
   try {
     const url = new URL(value, origin);
-    if (url.origin !== origin || url.pathname === "/login") return "/";
+    if (url.origin !== origin || url.pathname === "/login" || url.pathname.startsWith("//")) return "/";
     return url.pathname + url.search + url.hash;
   } catch {
     return "/";
@@ -154,7 +154,7 @@ export async function passwordAuth(request, env) {
   // The session cookie is SameSite=Strict, so a link followed from another
   // site (mail, chat) arrives without it. The page reloads itself once, now
   // from this site, and the cookie comes along if there is one.
-  const page = url.pathname + url.search;
+  const page = returnPath(url.href, url.origin);
   if (
     request.method === "GET" &&
     request.headers.get("sec-fetch-mode") === "navigate" &&
@@ -180,3 +180,4 @@ export async function passwordAuth(request, env) {
     },
   });
 }
+

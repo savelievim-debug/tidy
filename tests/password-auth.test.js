@@ -141,6 +141,8 @@ test("login never sends the visitor to another site", async () => {
     "//evil.example/x",
     "/\\evil.example",
     "https://evil.example/",
+    `${base}//evil.example/x`,
+    "/a/..//evil.example/x",
     "javascript:alert(1)",
     "/login",
   ]) {
@@ -150,6 +152,15 @@ test("login never sends the visitor to another site", async () => {
     );
     assert.equal(result.headers.get("location"), "/", next);
   }
+});
+
+test("cross-site navigation cannot relay to an external origin via a double-slash path", async () => {
+  const request = new Request(base + "//evil.example/x", {
+    headers: { "sec-fetch-mode": "navigate", "sec-fetch-site": "cross-site" },
+  });
+  const relay = await passwordAuth(request, env);
+  assert.equal(relay.status, 200);
+  assert.match(await relay.text(), /content="0;url=\/"/);
 });
 
 test("a link from another site reloads once to bring the session cookie", async () => {
@@ -170,3 +181,4 @@ test("a link from another site reloads once to bring the session cookie", async 
     "/login?next=%2F%3Fcolor%3Dred",
   );
 });
+
